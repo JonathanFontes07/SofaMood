@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SofaMood</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3f1,#140c10);--card:light-dark(#fff,#21151b);--ink:light-dark(#1d1216,#f5eef1);
+--mute:light-dark(#6d5b62,#b9a6ae);--line:light-dark(#e8dfe2,#3a2830);--red:#b3122e;--sky:light-dark(#0a7fb8,#5cc8ff);--chip:light-dark(#f3e9ec,#2e1d25)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:22px max(4vw,14px) 14px}
+h1{font:400 clamp(32px,6vw,48px)/1.05 Anton,Impact,sans-serif;margin:0}
+.sub{margin:4px 0 12px;opacity:.9;font-size:15px}
+.tabs{display:flex;gap:6px}
+.tabs button{border:0;border-radius:999px;padding:10px 16px;min-height:44px;font:600 15px Inter,sans-serif;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--red)}
+#estado{padding:12px max(4vw,14px) 0;color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;padding:14px max(4vw,14px);max-width:1300px;margin:auto}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 14px;align-items:start}
+.cv{position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--chip)}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.ck{position:absolute;top:6px;left:6px;background:#fff;color:#1d1216;font:400 14px/1 Anton,Impact,sans-serif;border-radius:6px;padding:4px 6px}
+.t{font-weight:700;font-size:17px;line-height:1.25}
+.o{color:var(--mute);font-size:13px}
+.meta{font-size:13px;color:var(--mute);margin-top:4px}
+.ov{grid-column:1/-1;margin:8px 0 4px;font-size:15px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.b{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:8px 12px;min-height:44px;font:600 14px Inter,sans-serif;cursor:pointer}
+.donde{grid-column:1/-1}
+.pv{grid-column:1/-1;font-size:14px}
+.pv h4{margin:8px 0 4px;font-size:13px;color:var(--mute);font-weight:600}
+.logos{display:flex;flex-wrap:wrap;gap:6px}
+.logo{display:flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:4px 10px 4px 4px;font-size:13px;font-weight:600}
+.logo img{width:24px;height:24px;border-radius:6px}
+.mas{display:block;margin:6px auto 30px;min-width:200px}
+footer{padding:10px max(4vw,14px) 40px;color:var(--mute);font-size:13px;max-width:1300px;margin:auto}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SOFAMOOD</h1>
+  <p class="sub">Encontrá qué mirar, según tu momento.</p>
+  <nav class="tabs">
+    <button data-tipo="movie" aria-pressed="true">Películas</button>
+    <button data-tipo="tv" aria-pressed="false">Series</button>
+  </nav>
+</header>
+<p id="estado">Cargando…</p>
+<main id="lista"></main>
+<button class="b mas" id="mas" hidden>Cargar 20 más</button>
+<footer>
+  Este proyecto usa la API de TMDB, pero no está avalado ni certificado por TMDB.
+  Los datos de plataformas ("dónde ver") los provee JustWatch.
+</footer>
+<script>
+{
+// ---------- 1. Configuración ----------
+const API = "/api/tmdb";                       // nuestra función en Vercel (nunca llamamos a TMDB directo)
+const IMG = "https://image.tmdb.org/t/p/w342"; // tamaño de póster
+const LOGO = "https://image.tmdb.org/t/p/w92";
+const PAIS = "UY";
+
+let tipo = "movie", pagina = 0, rank = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- 2. Una sola función para hablar con la API ----------
+async function tmdb(path, params = {}) {
+  const qs = new URLSearchParams({ path, language: "es-MX", ...params });
+  const r = await fetch(`${API}?${qs}`);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `Error ${r.status}`);
+  return r.json();
+}
+
+// ---------- 3. Dibujar una tarjeta ----------
+function card(x) {
+  rank++;
+  const titulo = x.title || x.name, orig = x.original_title || x.original_name;
+  const fecha = (x.release_date || x.first_air_date || "").slice(0, 4);
+  const img = x.poster_path ? `<img src="${IMG}${x.poster_path}" alt="" loading="lazy">` : "";
+  return `<article class="c" data-id="${x.id}">
+    <div class="cv">${img}<span class="ck">#${rank}</span></div>
+    <div><div class="t">${esc(titulo)}</div>${orig !== titulo ? `<div class="o">${esc(orig)}</div>` : ""}
+      <div class="meta">${esc(fecha)} · ★ ${x.vote_average.toFixed(1)} (${x.vote_count.toLocaleString("es-UY")} votos)</div></div>
+    <p class="ov">${esc(x.overview || "Sin sinopsis en español todavía.")}</p>
+    <button class="b donde" data-id="${x.id}">¿Dónde la veo en Uruguay?</button>
+    <div class="pv" id="pv-${x.id}"></div>
+  </article>`;
+}
+
+// ---------- 4. Cargar una página del ranking (20 títulos) ----------
+async function cargar() {
+  pagina++;
+  $("estado").textContent = "Cargando…";
+  try {
+    const data = await tmdb(`${tipo}/top_rated`, { page: pagina });
+    $("lista").insertAdjacentHTML("beforeend", data.results.map(card).join(""));
+    $("estado").textContent = `Mostrando ${rank} · Top 100 de SofaMood (mejor puntuadas en TMDB)`;
+    $("mas").hidden = rank >= 100 || pagina >= data.total_pages; // nos quedamos en el top 100
+  } catch (e) {
+    $("estado").textContent = "No pude cargar los datos: " + e.message;
+  }
+}
+
+// ---------- 5. Plataformas en Uruguay (datos de JustWatch vía TMDB) ----------
+async function donde(id) {
+  const box = $("pv-" + id);
+  box.textContent = "Buscando…";
+  try {
+    const data = await tmdb(`${tipo}/${id}/watch/providers`);
+    const uy = data.results?.[PAIS];
+    if (!uy) { box.textContent = "No está disponible en plataformas de Uruguay por ahora."; return; }
+    const grupo = (lista, nombre) => lista?.length
+      ? `<h4>${nombre}</h4><div class="logos">${lista.map(p =>
+          `<span class="logo"><img src="${LOGO}${p.logo_path}" alt="">${esc(p.provider_name)}</span>`).join("")}</div>` : "";
+    box.innerHTML = grupo(uy.flatrate, "Incluida en la suscripción") + grupo(uy.rent, "Alquiler") + grupo(uy.buy, "Compra")
+      || "Hay datos, pero sin plataformas listadas.";
+  } catch (e) {
+    box.textContent = "Error: " + e.message;
+  }
+}
+
+// ---------- 6. Eventos ----------
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  tipo = b.dataset.tipo; pagina = 0; rank = 0; $("lista").innerHTML = "";
+  cargar();
+});
+$("mas").addEventListener("click", cargar);
+$("lista").addEventListener("click", e => {
+  const b = e.target.closest(".donde"); if (b) donde(b.dataset.id);
+});
+
+cargar();
+}
+</script>
+</body>
+</html>

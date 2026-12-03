@@ -1,0 +1,7 @@
+{
+  "name": "sofamood",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SofaMood: encontrá qué mirar, según tu momento",
+  "engines": { "node": ">=18" }
+}
