@@ -12,11 +12,24 @@ Versión conectada a TMDB. El ranking, los pósters y las sinopsis vienen en viv
 
 ```
 sofamood/
-├── index.html      ← la app (front)
-├── api/tmdb.js     ← función serverless: guarda el token y habla con TMDB
+├── index.html        ← la página (solo el marcado)
+├── css/styles.css    ← estilos
+├── js/app.js         ← lógica de la app
+├── js/estrenos.js    ← calendario de estrenos (datos curados)
+├── api/tmdb.js       ← función serverless: guarda el token y habla con TMDB
 ├── package.json
-└── .gitignore      ← evita subir .env por error
+└── .gitignore
 ```
+
+## Funciones
+
+- Top 100 de películas y de series (TMDB, mínimo de votos) y Top por plataforma de Uruguay
+- Filtros por título, género o año, por estado y por orden
+- Marcar vista, "ver luego" y puntaje del 1 al 10 (guardado en el navegador)
+- Sinopsis completa, tráiler oficial de YouTube y "¿Dónde la veo?" (JustWatch)
+- Seguimiento de series episodio por episodio, con temporadas reales de TMDB
+- Pestaña de próximos estrenos
+- Respaldo: copiar y restaurar tus datos
 
 ## Cómo funciona
 
@@ -67,8 +80,8 @@ Este proyecto usa la API de TMDB, pero no está avalado ni certificado por TMDB.
 ## Hoja de ruta
 
 - [x] Top 100 en vivo desde TMDB, con plataformas de Uruguay
+- [x] Vistas, puntajes, "ver luego", episodios, sinopsis, tráiler y estrenos
 - [ ] Biblioteca general con buscador
-- [ ] Vistas, puntajes, "ver luego" y episodios
 - [ ] Botón "Sorprendeme" (elección al azar)
 - [ ] Filtro por tiempo disponible (20 min, 1 h, 2 h…)
 - [ ] Filtro por mood
